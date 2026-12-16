@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chinatown Sidewalk Audit</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:wght@400;600&display=swap">
+<style>
+/* Layout: a single column launcher — title, two large tool cards, a short help line */
+:root{
+  --bg:#f3f4f2; --panel:#ffffff; --fg:#1d2321; --muted:#5d6763; --line:#d5d9d6;
+  --field:#0f7c6e; --gsv:#2b5fb4; --map:#6a43b8;
+  --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#141817;--panel:#1c2120;--fg:#e6ebe8;--muted:#9aa5a0;--line:#323a37;--field:#3fbfa9;--gsv:#7aa7f0;--map:#b59cf0;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.5}
+main{max-width:640px;margin:0 auto;padding:32px 16px 48px;display:grid;gap:18px}
+.eyebrow{font-family:var(--display);text-transform:uppercase;letter-spacing:.12em;font-size:.85rem;color:var(--muted);font-weight:600}
+h1{font-family:var(--display);font-weight:700;font-size:2.2rem;line-height:1.05;margin:4px 0 0}
+p{margin:0}
+.lede{color:var(--muted)}
+a.tool{display:grid;gap:4px;text-decoration:none;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 18px 18px 20px;border-left:6px solid var(--c)}
+a.tool:hover{border-color:var(--c)}
+a.tool:focus-visible{outline:2px solid var(--c);outline-offset:3px}
+a.tool b{font-family:var(--display);font-size:1.6rem;font-weight:700;color:var(--c)}
+a.tool span{color:var(--muted)}
+a.tool .go{font-weight:600;color:var(--c);margin-top:4px}
+.foot{font-size:.9rem;color:var(--muted)}
+h2{font-family:var(--display);font-weight:700;font-size:1.5rem;line-height:1.1;margin:18px 0 0;padding-top:18px;border-top:1px solid var(--line)}
+.maps{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.maps a.tool b{font-size:1.4rem}
+.files{display:grid;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.file{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:12px 16px;border-top:1px solid var(--line)}
+.file:first-child{border-top:0}
+.file div{flex:1 1 260px}
+.file b{display:block;font-weight:600}
+.file span{color:var(--muted);font-size:.92rem}
+.file nav{display:flex;gap:8px}
+.file nav a{font-weight:600;font-size:.92rem;color:var(--map);text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:5px 10px;white-space:nowrap}
+.file nav a:hover{border-color:var(--map)}
+.file nav a:focus-visible{outline:2px solid var(--map);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+  <div><div class="eyebrow">PEDS Section B · Oakland: Rockridge and Chinatown</div><h1>Sidewalk audit</h1></div>
+  <p class="lede">Pick the audit you're doing today. Use the same phone or computer and browser each time; your work is saved there as you go.</p>
+  <a class="tool" href="field.html" style="--c:var(--field)">
+    <b>Field audit</b>
+    <span>On your phone while walking the blocks. Works without signal and sends when you're back online.</span>
+    <span class="go">Open field audit →</span>
+  </a>
+  <a class="tool" href="streetview.html" style="--c:var(--gsv)">
+    <b>Street View audit</b>
+    <span>On a laptop, rating the same blocks in Google Street View.</span>
+    <span class="go">Open Street View audit →</span>
+  </a>
+  <p class="foot">First time on a device: enter your name, then tap Team sheet and paste the link from the audit lead. Each tool asks once. Both tools open on Rockridge; switch to Chinatown at the top of the route list.</p>
+
+  <h2>Results maps</h2>
+  <p class="lede">Every rated block face, drawn on its side of the street. Choose a measure (sidewalk condition, path obstructions or curb cuts) and a rating source (field, Street View, or the two compared). Dashed blocks are where raters disagree.</p>
+  <div class="maps">
+    <a class="tool" href="Rockridge_sidewalk_condition_map.html" style="--c:var(--map)">
+      <b>Rockridge</b>
+      <span>52 block faces in the north box.</span>
+      <span class="go">Open map →</span>
+    </a>
+    <a class="tool" href="Chinatown_sidewalk_condition_map.html" style="--c:var(--map)">
+      <b>Chinatown</b>
+      <span>163 block faces.</span>
+      <span class="go">Open map →</span>
+    </a>
+  </div>
+
+  <h2>Agreement tables</h2>
+  <p class="lede">CSV files for building your own tables in Excel. Every file starts with an area column, so the two neighborhoods can be pasted into one sheet. Agreement values are proportions (0.96 = 96%); format those columns as percentages.</p>
+  <div class="files">
+    <div class="file">
+      <div><b>Item agreement</b><span>Every PEDS item for each comparison: pairs agreed out of pairs compared, % agreement, within one category, prevalence, and the chance-corrected statistics. One row per item, ready for a pivot table.</span></div>
+      <nav><a href="results/rockridge_item_agreement.csv" download>Rockridge</a><a href="results/chinatown_item_agreement.csv" download>Chinatown</a></nav>
+    </div>
+    <div class="file">
+      <div><b>Overview</b><span>One row per comparison: pairs, segments, mean agreement, and how many items reach 90% or fall below 70%.</span></div>
+      <nav><a href="results/rockridge_overview.csv" download>Rockridge</a><a href="results/chinatown_overview.csv" download>Chinatown</a></nav>
+    </div>
+    <div class="file">
+      <div><b>Whole question</b><span>For the check-all questions (Q4, Q5, Q7, Q8), the share of pairs where every box matched.</span></div>
+      <nav><a href="results/rockridge_whole_question.csv" download>Rockridge</a><a href="results/chinatown_whole_question.csv" download>Chinatown</a></nav>
+    </div>
+    <div class="file">
+      <div><b>Rater pairs</b><span>Mean agreement across the 28 items for each pair of raters.</span></div>
+      <nav><a href="results/rockridge_rater_pairs.csv" download>Rockridge</a><a href="results/chinatown_rater_pairs.csv" download>Chinatown</a></nav>
+    </div>
+    <div class="file">
+      <div><b>Disagreements</b><span>Every item where a pair answered differently, with each rater's coded answer, for checking against photos or Street View.</span></div>
+      <nav><a href="results/rockridge_disagreements.csv" download>Rockridge</a><a href="results/chinatown_disagreements.csv" download>Chinatown</a></nav>
+    </div>
+  </div>
+  <p class="foot">The tables are written by the rater agreement notebook each time it runs, from the ratings in the team sheet at that time.</p>
+</main>
+</body>
+</html>

@@ -3,102 +3,335 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Chinatown Sidewalk Audit</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:wght@400;600&display=swap">
+<title>Measuring Walkability: Manually and with Machine Learning</title>
+<meta name="description" content="Comparing field audits, Street View audits and computer vision for measuring sidewalk quality in Oakland's Chinatown and Rockridge.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap">
 <style>
-/* Layout: a single column launcher — title, two large tool cards, a short help line */
 :root{
   --bg:#f3f4f2; --panel:#ffffff; --fg:#1d2321; --muted:#5d6763; --line:#d5d9d6;
-  --field:#0f7c6e; --gsv:#2b5fb4; --map:#6a43b8;
+  --accent:#0f7c6e; --accent2:#2b5fb4; --map:#6a43b8; --hi:#e7f3f0;
   --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
   --body:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;
 }
-@media (prefers-color-scheme: dark){:root{--bg:#141817;--panel:#1c2120;--fg:#e6ebe8;--muted:#9aa5a0;--line:#323a37;--field:#3fbfa9;--gsv:#7aa7f0;--map:#b59cf0;color-scheme:dark}}
+@media (prefers-color-scheme: dark){:root{--bg:#141817;--panel:#1c2120;--fg:#e6ebe8;--muted:#9aa5a0;--line:#323a37;--accent:#3fbfa9;--accent2:#7aa7f0;--map:#b59cf0;--hi:#1f2e2b;color-scheme:dark}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.5}
-main{max-width:640px;margin:0 auto;padding:32px 16px 48px;display:grid;gap:18px}
-.eyebrow{font-family:var(--display);text-transform:uppercase;letter-spacing:.12em;font-size:.85rem;color:var(--muted);font-weight:600}
-h1{font-family:var(--display);font-weight:700;font-size:2.2rem;line-height:1.05;margin:4px 0 0}
-p{margin:0}
-.lede{color:var(--muted)}
-a.tool{display:grid;gap:4px;text-decoration:none;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 18px 18px 20px;border-left:6px solid var(--c)}
-a.tool:hover{border-color:var(--c)}
-a.tool:focus-visible{outline:2px solid var(--c);outline-offset:3px}
-a.tool b{font-family:var(--display);font-size:1.6rem;font-weight:700;color:var(--c)}
-a.tool span{color:var(--muted)}
-a.tool .go{font-weight:600;color:var(--c);margin-top:4px}
-.foot{font-size:.9rem;color:var(--muted)}
-h2{font-family:var(--display);font-weight:700;font-size:1.5rem;line-height:1.1;margin:18px 0 0;padding-top:18px;border-top:1px solid var(--line)}
-.maps{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
-.maps a.tool b{font-size:1.4rem}
-.files{display:grid;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.file{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:12px 16px;border-top:1px solid var(--line)}
-.file:first-child{border-top:0}
-.file div{flex:1 1 260px}
-.file b{display:block;font-weight:600}
-.file span{color:var(--muted);font-size:.92rem}
-.file nav{display:flex;gap:8px}
-.file nav a{font-weight:600;font-size:.92rem;color:var(--map);text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:5px 10px;white-space:nowrap}
-.file nav a:hover{border-color:var(--map)}
-.file nav a:focus-visible{outline:2px solid var(--map);outline-offset:2px}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:18px;line-height:1.6}
+a{color:var(--accent2)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 20px}
+.wide{max-width:1120px;margin:0 auto;padding:0 20px}
+
+header.hero{padding:56px 0 28px;border-bottom:1px solid var(--line)}
+.eyebrow{font-family:var(--display);text-transform:uppercase;letter-spacing:.12em;font-size:.9rem;color:var(--muted);font-weight:600}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(2.4rem,6vw,3.6rem);line-height:1;margin:8px 0 14px}
+.lede{font-size:1.2rem;color:var(--muted);margin:0}
+nav.toc{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:22px;font-family:var(--display);font-weight:600;font-size:1.05rem;letter-spacing:.02em}
+nav.toc a{color:var(--fg);text-decoration:none;border-bottom:2px solid transparent}
+nav.toc a:hover{border-color:var(--accent)}
+
+section{padding:36px 0 8px}
+h2{font-family:var(--display);font-weight:700;font-size:2.1rem;line-height:1.1;margin:0 0 12px}
+h3{font-family:var(--display);font-weight:700;font-size:1.5rem;line-height:1.15;margin:30px 0 8px}
+p{margin:0 0 16px}
+sup a{text-decoration:none;font-size:.75em;padding:0 1px}
+.callout{background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:12px;padding:16px 20px;margin:20px 0}
+.callout p:last-child{margin:0}
+ul.plain{padding-left:1.2em;margin:0 0 16px}
+
+figure{margin:22px 0}
+figure img{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line);background:var(--panel)}
+figcaption{font-size:.92rem;color:var(--muted);margin-top:8px}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+
+/* Embedded interactive maps */
+.mapbox{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:22px 0 8px}
+.mapbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.mapbar b{font-family:var(--display);font-size:1.25rem;font-weight:700;margin-right:auto}
+.tabs{display:flex;gap:4px;background:var(--bg);border-radius:9px;padding:3px}
+.tabs button{font:600 .95rem var(--body);border:0;background:transparent;color:var(--muted);padding:5px 12px;border-radius:7px;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--panel);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.mapbar a.full{font-size:.9rem;font-weight:600;color:var(--map);text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:4px 10px;white-space:nowrap}
+.mapbar a.full:hover{border-color:var(--map)}
+.mapbox iframe{display:block;width:100%;height:min(78vh,680px);border:0;background:#eee}
+.maphint{font-size:.92rem;color:var(--muted);margin:6px 0 16px}
+
+/* Tables */
+.tablewrap{overflow-x:auto;margin:18px 0 20px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:.95rem;line-height:1.4}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+thead th{font-family:var(--display);font-weight:700;font-size:1.05rem;letter-spacing:.02em;background:var(--bg)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th.grp{text-align:center;border-left:1px solid var(--line)}
+td.gl,th.gl{border-left:1px solid var(--line)}
+td.low{color:#b4442c;font-weight:600}
+@media (prefers-color-scheme: dark){td.low{color:#f08a6f}}
+.yes{color:var(--accent);font-weight:600}.no{color:#b4442c;font-weight:600}.maybe{color:#a3780c;font-weight:600}
+@media (prefers-color-scheme: dark){.no{color:#f08a6f}.maybe{color:#e0b44a}}
+caption{caption-side:bottom;text-align:left;padding:8px 12px;font-size:.88rem;color:var(--muted)}
+
+details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px 16px;margin:16px 0}
+details summary{cursor:pointer;font-family:var(--display);font-weight:700;font-size:1.25rem;padding:8px 0}
+details .tablewrap{border:0;margin:4px -16px 8px;border-radius:0}
+
+ol.refs{font-size:.95rem;padding-left:1.4em}
+ol.refs li{margin-bottom:8px;word-break:break-word}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:24px 0 48px;color:var(--muted);font-size:.95rem}
+footer a{margin-right:16px}
 </style>
 </head>
 <body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Oakland · Chinatown &amp; Rockridge · Sidewalk audit</div>
+    <h1>Measuring Walkability: Manually and with Machine Learning</h1>
+    <p class="lede">Is sidewalk walkability measurement affected by how the data is collected and analyzed? And can those methods be used to make each other better?</p>
+    <nav class="toc" aria-label="Sections">
+      <a href="#motivation">Motivation</a>
+      <a href="#study-area">Study area</a>
+      <a href="#data">Data</a>
+      <a href="#methods">Methods</a>
+      <a href="#results">Results</a>
+      <a href="#recommendations">Recommendations</a>
+      <a href="#appendix">Appendix</a>
+    </nav>
+  </div>
+</header>
+
 <main>
-  <div><div class="eyebrow">PEDS Section B · Oakland: Rockridge and Chinatown</div><h1>Sidewalk audit</h1></div>
-  <p class="lede">Pick the audit you're doing today. Use the same phone or computer and browser each time; your work is saved there as you go.</p>
-  <a class="tool" href="field.html" style="--c:var(--field)">
-    <b>Field audit</b>
-    <span>On your phone while walking the blocks. Works without signal and sends when you're back online.</span>
-    <span class="go">Open field audit →</span>
-  </a>
-  <a class="tool" href="streetview.html" style="--c:var(--gsv)">
-    <b>Street View audit</b>
-    <span>On a laptop, rating the same blocks in Google Street View.</span>
-    <span class="go">Open Street View audit →</span>
-  </a>
-  <p class="foot">First time on a device: enter your name, then tap Team sheet and paste the link from the audit lead. Each tool asks once. Both tools open on Rockridge; switch to Chinatown at the top of the route list.</p>
+<section id="motivation"><div class="wrap">
+  <h2>Motivation</h2>
+  <p>In this course, we learned about the widespread lack of data on sidewalks compared to roads in the United States. To understand the quality of the pedestrian environment, hold cities accountable to meeting ADA standards, and build cities less reliant on cars, we need data that municipal governments often do not collect, or at least share openly.<sup><a href="#ref1" id="cite1">1</a></sup></p>
+  <p>We were also inspired by &ldquo;slow research&rdquo;<sup><a href="#ref2" id="cite2">2</a></sup> as a way to resist the current pressures of human optimization and automation.</p>
+  <div class="callout">
+    <p>This project seeks to:</p>
+    <ol style="margin:0;padding-left:1.3em">
+      <li>build understanding of sidewalk quality in Oakland,</li>
+      <li>compare manual and automated data analysis outcomes to inform a blended approach, and</li>
+      <li>describe the experience of extensive manual data collection.</li>
+    </ol>
+  </div>
+</div></section>
 
-  <h2>Results maps</h2>
-  <p class="lede">Every rated block face, drawn on its side of the street. Choose a measure (sidewalk condition, path obstructions or curb cuts) and a rating source (field, Street View, or the two compared). Dashed blocks are where raters disagree.</p>
-  <div class="maps">
-    <a class="tool" href="Rockridge_sidewalk_condition_map.html" style="--c:var(--map)">
-      <b>Rockridge</b>
-      <span>52 block faces in the north box.</span>
-      <span class="go">Open map →</span>
-    </a>
-    <a class="tool" href="Chinatown_sidewalk_condition_map.html" style="--c:var(--map)">
-      <b>Chinatown</b>
-      <span>163 block faces.</span>
-      <span class="go">Open map →</span>
-    </a>
+<section id="study-area"><div class="wrap">
+  <h2>Study area</h2>
+  <p>To compare sidewalk quality across neighborhoods, we selected two seemingly different neighborhoods in Oakland: commercial Chinatown and residential Rockridge. Our study area covers 163 segments in Chinatown and 52 in Rockridge.</p>
+  <div class="pair">
+    <figure><img src="assets/study_chinatown.jpg" width="954" height="892" alt="Map of the Chinatown study area: 163 audited sidewalk segments between 6th and 12th Streets and Broadway and Fallon Street, near Lake Merritt and 12th St BART."><figcaption>Chinatown: 163 segments, 6th–12th St, Broadway–Fallon St.</figcaption></figure>
+    <figure><img src="assets/study_rockridge.jpg" width="952" height="888" alt="Map of the Rockridge study area: 52 audited sidewalk segments between Alcatraz Avenue and Forest Street, Colby Street and College Avenue."><figcaption>Rockridge: 52 segments, Alcatraz Ave–Forest St, Colby St–College Ave.</figcaption></figure>
+  </div>
+</div></section>
+
+<section id="data"><div class="wrap">
+  <h2>Data</h2>
+  <p>We compare three methods of sidewalk quality measurement: field audit, virtual audit, and automated labeling via computer vision.</p>
+  <p>We completed field and virtual audits using the Pedestrian Environmental Data Scan (PEDS)<sup><a href="#ref3" id="cite3">3</a></sup> in October and November 2026. Our scope includes only <a href="http://www.kellyjclifton.com/PEDS/PEDSInstrument.v.2.pdf">Section B</a>, as our main interest was sidewalk suitability for differently abled bodies. Virtual audits were completed using Google Street View images, 91% of which are from 2025.</p>
+  <p>We used three open source computer vision models: Tile2Net,<sup><a href="#ref4" id="cite4">4</a></sup> CitySurfaces,<sup><a href="#ref5" id="cite5">5</a></sup> and Mapillary.<sup><a href="#ref6" id="cite6">6</a></sup></p>
+  <ul class="plain">
+    <li><strong>Tile2Net</strong> is an open source, automated mapping tool for pedestrian infrastructure from aerial imagery. The model is trained to detect roads, sidewalks, crosswalks, and footpaths from orthorectified imagery. For this analysis, aerial images are from 2020.</li>
+    <li><strong>CitySurfaces</strong> was built to classify sidewalk materials, such as concrete, brick, asphalt and granite, from street-level images. It was trained on images from New York City and Boston and reached a 90.5% mean Intersection over Union (mIoU) on its evaluation set.</li>
+    <li>The <strong>Mapillary</strong> model is an OCRNet-HRNet network trained on the Mapillary Vistas dataset. That dataset includes roughly 25,000 street-level images from six continents, hand-labeled into 65 classes such as road, sidewalk, curb, vegetation and car. The model reached about 61% mIoU on the Mapillary Vistas validation set.</li>
+  </ul>
+  <p>We are not able to calculate the mIoU of CitySurfaces on our image dataset, which differs from the type of image the models were trained on.</p>
+</div></section>
+
+<section id="methods"><div class="wrap">
+  <h2>Methods</h2>
+  <h3>Audits</h3>
+  <p>We completed the first field audit in Chinatown using paper printouts of PEDS Section B. After this, we used Claude to create web apps to ease PEDS data collection for field and virtual audits. <a href="apps.html">You can try the audit apps here.</a></p>
+  <p>For each segment, we had two raters complete both field and virtual audits. We use the agreement rates below to evaluate the efficacy of each method and make recommendations for method selection.</p>
+
+  <h3>Computer vision</h3>
+  <p>Tile2Net only needs a rectangular geographic boundary to run on publicly available aerial imagery. We provided an area that does not match perfectly with neighborhood boundaries (there are no perfect right angles in the real world).</p>
+  <p>To run the CitySurfaces model, we needed street-level imagery that was not publicly available. We decided to capture these images ourselves while out in the field, attempting to take pictures every ~15 meters. In Chinatown, we took photos while walking the sidewalks, which differed too much from the type of images the model was trained on (taken from cars). In Rockridge, we changed our approach to taking photos from the road, trying to capture them at consistent intervals and distance from the curb (which is challenging in an urban environment with parked cars and regular traffic). Crucially, for this method to scale, cities would still need to invest in labor to take street-level images, ideally on days with street cleaning when sidewalk views are less obstructed.</p>
+  <p>CitySurfaces takes in an image and returns the percentage of its pixels that can be classified across trained categories (like sidewalk, vegetation, curb cut, and more). Therefore, we cannot directly compare our audit outcomes with the computer vision output. Additional work is needed to transform the percentages (for example, 2% curb cut) into the counts produced by PEDS. Still, we make high-level recommendations below on fields we believe the models perform well on compared to field and virtual audits.</p>
+</div></section>
+
+<section id="results">
+  <div class="wrap">
+    <h2>Results</h2>
+    <h3 id="audit-map">Audits</h3>
+    <p>This interactive map shows rater agreement, across and within audit methods, for a few PEDS fields. Choose a measure (sidewalk condition, path obstructions or curb cuts) and a rating source (field, Street View, or the two compared). Dashed blocks are where raters disagree.</p>
+  </div>
+  <div class="wide">
+    <div class="mapbox" data-maps>
+      <div class="mapbar">
+        <b>Sidewalk ratings by block face</b>
+        <div class="tabs" role="tablist" aria-label="Neighborhood">
+          <button role="tab" aria-selected="true" data-src="Chinatown_sidewalk_condition_map.html">Chinatown</button>
+          <button role="tab" aria-selected="false" data-src="Rockridge_sidewalk_condition_map.html">Rockridge</button>
+        </div>
+        <a class="full" href="Chinatown_sidewalk_condition_map.html" target="_blank" rel="noopener">Open full screen ↗</a>
+      </div>
+      <iframe src="Chinatown_sidewalk_condition_map.html" title="Interactive map of sidewalk ratings by block face" loading="lazy" allowfullscreen></iframe>
+    </div>
+  </div>
+  <div class="wrap">
+    <p>Agreement rate does not always indicate accuracy, as some agreements can happen by chance. Traditionally, field and virtual audits are evaluated with Cohen&rsquo;s kappa, which adjusts for chance. Kappa is useful when fields have a mix of answers, but our audit fields were generally dominated by a single answer (we all agreed when the sidewalks were concrete). Kappa is also usually calculated between two fixed raters. Since we have a team of raters, the disagreements speak more to rater-specific differences than to the validity of the audit method. Kappa ranges are in the <a href="#appendix">Appendix</a>.</p>
+
+    <h3>Rater agreement</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Comparison</th><th class="n">Rockridge<br><small>52 segments</small></th><th class="n">Chinatown<br><small>163 segments</small></th></tr></thead>
+      <tbody>
+        <tr><td>Street View, rater vs rater</td><td class="n">83.7% <small>(51 pairs)</small></td><td class="n">88.9% <small>(161 pairs)</small></td></tr>
+        <tr><td>Field, rater vs rater</td><td class="n">82.2% <small>(52 pairs)</small></td><td class="n">87.9% <small>(163 pairs)</small></td></tr>
+        <tr><td>Field vs Street View</td><td class="n">83.3% <small>(206 pairs)</small></td><td class="n">87.1% <small>(648 pairs)</small></td></tr>
+      </tbody>
+    </table></div>
+    <p>Street View agrees with field ratings about as well as two field raters agree with each other. Chinatown agreement rates are roughly 5% higher across the board, partly because sidewalk buffers and obstructions are rare there.</p>
+
+    <h3>Where raters disagree</h3>
+    <div class="tablewrap"><table>
+      <thead>
+        <tr><th rowspan="2">PEDS field</th><th class="grp" colspan="3">Rockridge agreement (%)</th><th class="grp" colspan="3">Chinatown agreement (%)</th></tr>
+        <tr><th class="n gl">Street View</th><th class="n">Field</th><th class="n">Both</th><th class="n gl">Street View</th><th class="n">Field</th><th class="n">Both</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Path condition (Q6)</td><td class="n gl">65</td><td class="n low">48</td><td class="n">62</td><td class="n gl">78</td><td class="n">64</td><td class="n">71</td></tr>
+        <tr><td>Path width (Q10)</td><td class="n gl low">45</td><td class="n">50</td><td class="n">55</td><td class="n gl">52</td><td class="n">70</td><td class="n">51</td></tr>
+        <tr><td>Distance from curb (Q9)</td><td class="n gl">55</td><td class="n">81</td><td class="n">69</td><td class="n gl">62</td><td class="n">75</td><td class="n">73</td></tr>
+        <tr><td>No obstructions present (Q7)</td><td class="n gl low">41</td><td class="n">62</td><td class="n">56</td><td class="n gl">64</td><td class="n">72</td><td class="n">54</td></tr>
+        <tr><td># of connections (Q13)</td><td class="n gl low">35</td><td class="n low">42</td><td class="n low">33</td><td class="n gl">76</td><td class="n low">16</td><td class="n low">48</td></tr>
+      </tbody>
+      <caption>Values under 50% are highlighted.</caption>
+    </table></div>
+    <p>For path condition, most disagreements occur between &ldquo;Good&rdquo; and &ldquo;Fair&rdquo;, which may simply reflect rater perception. We realized too late that many of us counted the number of connections for a path segment differently; agreement here would improve with rater training ahead of collection. Surprisingly, we tended to disagree even on less subjective measures like path width, distance, and obstructions.</p>
+
+    <h3 id="tile2net">Computer vision: Tile2Net</h3>
+    <p>Tile2Net successfully generated a pedestrian network with geo-referenced items and an interconnected centerline network showing their connectivity. The map below shows the Tile2Net network with comparisons to the field and virtual audits.</p>
+  </div>
+  <div class="wide">
+    <div class="mapbox" data-maps>
+      <div class="mapbar">
+        <b>Tile2Net pedestrian network</b>
+        <div class="tabs" role="tablist" aria-label="Neighborhood">
+          <button role="tab" aria-selected="true" data-src="https://cjd23.github.io/tile2net/#chinatown/compare">Chinatown</button>
+          <button role="tab" aria-selected="false" data-src="https://cjd23.github.io/tile2net/#rockridge/compare">Rockridge</button>
+        </div>
+        <a class="full" href="https://cjd23.github.io/tile2net/#chinatown/compare" target="_blank" rel="noopener">Open full screen ↗</a>
+      </div>
+      <iframe src="https://cjd23.github.io/tile2net/#chinatown/compare" title="Interactive map of the Tile2Net pedestrian network compared with audits" loading="lazy" allowfullscreen></iframe>
+    </div>
   </div>
 
-  <h2>Agreement tables</h2>
-  <p class="lede">CSV files for building your own tables in Excel. Every file starts with an area column, so the two neighborhoods can be pasted into one sheet. Agreement values are proportions (0.96 = 96%); format those columns as percentages.</p>
-  <div class="files">
-    <div class="file">
-      <div><b>Item agreement</b><span>Every PEDS item for each comparison: pairs agreed out of pairs compared, % agreement, within one category, prevalence, and the chance-corrected statistics. One row per item, ready for a pivot table.</span></div>
-      <nav><a href="results/rockridge_item_agreement.csv" download>Rockridge</a><a href="results/chinatown_item_agreement.csv" download>Chinatown</a></nav>
-    </div>
-    <div class="file">
-      <div><b>Overview</b><span>One row per comparison: pairs, segments, mean agreement, and how many items reach 90% or fall below 70%.</span></div>
-      <nav><a href="results/rockridge_overview.csv" download>Rockridge</a><a href="results/chinatown_overview.csv" download>Chinatown</a></nav>
-    </div>
-    <div class="file">
-      <div><b>Whole question</b><span>For the check-all questions (Q4, Q5, Q7, Q8), the share of pairs where every box matched.</span></div>
-      <nav><a href="results/rockridge_whole_question.csv" download>Rockridge</a><a href="results/chinatown_whole_question.csv" download>Chinatown</a></nav>
-    </div>
-    <div class="file">
-      <div><b>Rater pairs</b><span>Mean agreement across the 28 items for each pair of raters.</span></div>
-      <nav><a href="results/rockridge_rater_pairs.csv" download>Rockridge</a><a href="results/chinatown_rater_pairs.csv" download>Chinatown</a></nav>
-    </div>
-    <div class="file">
-      <div><b>Disagreements</b><span>Every item where a pair answered differently, with each rater's coded answer, for checking against photos or Street View.</span></div>
-      <nav><a href="results/rockridge_disagreements.csv" download>Rockridge</a><a href="results/chinatown_disagreements.csv" download>Chinatown</a></nav>
+  <div class="wrap">
+    <h3 id="citysurfaces">Computer vision: CitySurfaces and Mapillary</h3>
+    <p>CitySurfaces produces side-by-side images with predicted material classes. With Mapillary weights, the model can label additional classes, like trees, poles, and people.</p>
+    <figure><img src="assets/citysurfaces_example.jpg" width="1600" height="600" loading="lazy" alt="A Chinatown sidewalk photo taken along the sidewalk, beside its CitySurfaces segmentation, where most of the sidewalk is labeled in a single material color."><figcaption>CitySurfaces: a Chinatown photo (left) and its predicted material classes (right).</figcaption></figure>
+    <figure><img src="assets/mapillary_example.jpg" width="1600" height="613" loading="lazy" alt="A Rockridge street-corner photo beside its Mapillary segmentation, with sidewalk, road, curb, poles, trees, cars and a person each in a different color."><figcaption>Mapillary weights: a Rockridge corner (left) labeled with sidewalk, curb, road, poles, vegetation, cars and people (right).</figcaption></figure>
+    <p>For Rockridge only, we created an interactive map that shows the presence of each predicted class.</p>
+  </div>
+  <div class="wide">
+    <div class="mapbox">
+      <div class="mapbar">
+        <b>Rockridge: predicted sidewalk classes</b>
+        <a class="full" href="https://cjd23.github.io/citysurfaces/" target="_blank" rel="noopener">Open full screen ↗</a>
+      </div>
+      <iframe src="https://cjd23.github.io/citysurfaces/" title="Interactive map of CitySurfaces predicted class presence in Rockridge" loading="lazy" allowfullscreen></iframe>
     </div>
   </div>
-  <p class="foot">The tables are written by the rater agreement notebook each time it runs, from the ratings in the team sheet at that time.</p>
+</section>
+
+<section id="recommendations"><div class="wrap">
+  <h2>Recommendations</h2>
+  <p>We were motivated to collect data in the field because we believed that walking the sidewalks ourselves would be more accurate than automated analysis or virtual review from outdated street imagery. However, we found the process confusing (what does it mean for a sidewalk to be &ldquo;fair&rdquo; quality?) and tiring (in total, we spent about 30 hours in the field). We expected field audits to produce a ground truth dataset, but were surprised by our own inconsistencies and disagreements.</p>
+  <p>Mostly, this process helped us understand why cities do not maintain high quality datasets for sidewalks: it is difficult! Still, city governments often do difficult things, and pedestrian safety and freedom should not be the realm in which officials throw their hands up in defeat.</p>
+  <p>We make the following recommendations to cities for lowering the reliance on costly field audits.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>PEDS field</th><th>Can virtual audits perform well?</th><th>Can computer vision scale labeling?</th></tr></thead>
+    <tbody>
+      <tr><td>Type of pedestrian facility</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+      <tr><td>Path material</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+      <tr><td>Path condition</td><td class="no">No</td><td class="no">No</td></tr>
+      <tr><td>Path obstructions</td><td class="no">No</td><td class="no">No</td></tr>
+      <tr><td>Buffer between road and path</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+      <tr><td>Path distance from curb</td><td class="no">No</td><td class="maybe">Maybe</td></tr>
+      <tr><td>Sidewalk width</td><td class="no">No</td><td class="maybe">Maybe</td></tr>
+      <tr><td>Curb cuts</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+      <tr><td>Sidewalk completeness / continuity</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+      <tr><td>Connections to other sidewalks / crosswalks</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+    </tbody>
+  </table></div>
+  <p>For sidewalk quality, no method provides a perfect solution. Even in the field, raters can reasonably disagree. For temporal features, like path obstructions from parked cars or garbage cans, no audit method or computer vision model will scale, as they are all snapshots of a point in time.</p>
+  <p>For width and distance measures, more work is needed to understand whether street-level images can be taken in a consistent enough manner to get accurate results (for this project, ours surely were not).</p>
+
+  <h3>Next steps</h3>
+  <ul class="plain">
+    <li>Flesh out recommendations, make a flow chart, and supplement with data.</li>
+    <li>Investigate whether we can compare CitySurfaces classifications with audit fields (can we turn % of image pixels into counts?). If we can, put all the data in one interactive map rather than two.</li>
+  </ul>
+</div></section>
+
+<section id="appendix"><div class="wrap">
+  <h2>Appendix</h2>
+  <details>
+    <summary>Rater agreement &amp; Cohen&rsquo;s kappa by PEDS item</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>PEDS field</th><th class="n">Agreement</th><th class="n">Chance</th><th class="n">Kappa range</th><th>Reading</th></tr></thead>
+      <tbody>
+        <tr><td>Q5 Gravel</td><td class="n">100%</td><td class="n">100%</td><td class="n">n/a</td><td>Never present. No kappa possible.</td></tr>
+        <tr><td>Q8 None</td><td class="n">82–98%</td><td class="n">50–84%</td><td class="n">0.64–0.90</td><td>The strongest item: substantial to almost perfect.</td></tr>
+        <tr><td>Q8 Trees</td><td class="n">83–94%</td><td class="n">51–81%</td><td class="n">0.46–0.71</td><td>A real success: moderate to substantial in all six comparisons.</td></tr>
+        <tr><td>Q7 Other</td><td class="n">85–96%</td><td class="n">78–89%</td><td class="n">0.17–0.65</td><td>Slight to substantial; best in Rockridge Street View.</td></tr>
+        <tr><td>Q8 Grass</td><td class="n">63–96%</td><td class="n">46–94%</td><td class="n">0.16–0.38</td><td>Slight to fair throughout.</td></tr>
+        <tr><td>Q13 Connections</td><td class="n">16–76%</td><td class="n">16–50%</td><td class="n">0.00–0.52</td><td>The weakest item. Chinatown field (16%) equals chance; only Chinatown Street View (0.52) is moderate.</td></tr>
+        <tr><td>Q5 Dirt/sand</td><td class="n">98–100%</td><td class="n">98–100%</td><td class="n">0.00–0.50</td><td>Very rare. The 0.50 rests on a handful of ticks, so it&rsquo;s noise.</td></tr>
+        <tr><td>Q8 Hedges</td><td class="n">75–100%</td><td class="n">75–100%</td><td class="n">0.00–0.48</td><td>Present only in Rockridge. Rockridge Street View reaches 0.48; otherwise none.</td></tr>
+        <tr><td>Q5 Brick/stone</td><td class="n">88–96%</td><td class="n">85–96%</td><td class="n">0.00–0.38</td><td>Rare (~6%). Raters seldom flag the same blocks, so the few brick blocks aren&rsquo;t found reliably.</td></tr>
+        <tr><td>Q7 Greenery</td><td class="n">57–92%</td><td class="n">65–91%</td><td class="n">−0.25–0.13</td><td>At or below chance everywhere. Raters don&rsquo;t share a definition.</td></tr>
+        <tr><td>Q7 None</td><td class="n">41–72%</td><td class="n">47–55%</td><td class="n">−0.12–0.42</td><td>Weak. Follows from disagreement on the individual obstruction boxes.</td></tr>
+        <tr><td>Q7 Poles/signs</td><td class="n">60–84%</td><td class="n">61–84%</td><td class="n">−0.10–0.58</td><td>Inconsistent. Only Chinatown field (0.58) is clearly above chance.</td></tr>
+        <tr><td>Q9 Distance from curb</td><td class="n">55–81%</td><td class="n">45–77%</td><td class="n">−0.09–0.62</td><td>Mixed. Rockridge field is substantial (0.62); Chinatown is below chance.</td></tr>
+        <tr><td>Q11 Curb cuts</td><td class="n">50–98%</td><td class="n">52–98%</td><td class="n">−0.06–0.23</td><td>Near zero. Rockridge field&rsquo;s 50% comes from one rater marking &ldquo;More than 4&rdquo; on 24 of 26 blocks; elsewhere agreement equals chance.</td></tr>
+        <tr><td>Q7 Garbage cans</td><td class="n">68–90%</td><td class="n">54–91%</td><td class="n">−0.05–0.45</td><td>Moderate in Rockridge rater vs rater (0.44–0.45), where cans are common. Near chance in Chinatown, where they&rsquo;re rare.</td></tr>
+        <tr><td>Q6 Condition</td><td class="n">48–78%</td><td class="n">50–76%</td><td class="n">−0.05–0.28</td><td>Weak everywhere. Agreement is barely above chance; most splits are Fair vs Good.</td></tr>
+        <tr><td>Q5 Asphalt</td><td class="n">90–100%</td><td class="n">91–100%</td><td class="n">−0.03–0.12</td><td>Rare (5% of answers or fewer). Agreement equals chance.</td></tr>
+        <tr><td>Q5 Concrete</td><td class="n">92–100%</td><td class="n">93–100%</td><td class="n">−0.03–0.10</td><td>Nearly every block. Agreement equals chance.</td></tr>
+        <tr><td>Q7 Parked cars</td><td class="n">92–98%</td><td class="n">89–98%</td><td class="n">−0.02–0.59</td><td>Rare. Chinatown rater vs rater is moderate (0.50–0.59); Field vs Street View is near chance.</td></tr>
+        <tr><td>Q8 Landscape</td><td class="n">65–98%</td><td class="n">50–96%</td><td class="n">−0.02–0.37</td><td>Fair in Rockridge (0.26–0.37), where it&rsquo;s common. Too rare in Chinatown to judge.</td></tr>
+        <tr><td>Q12 Complete</td><td class="n">95–98%</td><td class="n">94–98%</td><td class="n">−0.01–0.49</td><td>Almost always complete. Chinatown Street View is moderate (0.49); otherwise uninformative.</td></tr>
+        <tr><td>Q10 Width</td><td class="n">45–70%</td><td class="n">43–57%</td><td class="n">−0.01–0.29</td><td>Weak everywhere; slight at best.</td></tr>
+        <tr><td>Q8 Fence</td><td class="n">98–100%</td><td class="n">98–100%</td><td class="n">−0.01–0.16</td><td>Almost never present; kappa is uninformative.</td></tr>
+        <tr><td>No sidewalk</td><td class="n">99–100%</td><td class="n">99–100%</td><td class="n">0</td><td>Every block had a sidewalk. Raters agree, but kappa can&rsquo;t separate that from chance.</td></tr>
+        <tr><td>Q4 Footpath</td><td class="n">98–100%</td><td class="n">98–100%</td><td class="n">0</td><td>Almost never present. Raters agree it&rsquo;s absent; kappa is uninformative.</td></tr>
+        <tr><td>Q4 Paved trail</td><td class="n">99–100%</td><td class="n">99–100%</td><td class="n">0</td><td>Almost never present; kappa is uninformative.</td></tr>
+        <tr><td>Q4 Sidewalk</td><td class="n">98–100%</td><td class="n">98–100%</td><td class="n">0</td><td>Almost always present; kappa is uninformative.</td></tr>
+        <tr><td>Q4 Pedestrian street</td><td class="n">99–100%</td><td class="n">99–100%</td><td class="n">0</td><td>Almost never present; kappa is uninformative.</td></tr>
+      </tbody>
+    </table></div>
+  </details>
+
+  <h3 id="citations">Citations</h3>
+  <ol class="refs">
+    <li id="ref1">Deitz, S., Lobben, A., &amp; Alferez, A. (2021). Squeaky wheels: Missing data, disability, and power in the smart city. <em>Big Data &amp; Society, 8</em>(2). <a href="https://doi.org/10.1177/20539517211047735">https://doi.org/10.1177/20539517211047735</a> <a href="#cite1" aria-label="Back to text">↩</a></li>
+    <li id="ref2">Moran, M. (2026, July 4). In defense of &ldquo;slow research&rdquo; in urban planning. <em>Block by Block</em>. Berkeley Planning Journal. <a href="https://berkeleyplanningjournal.com/blockbyblock/Blog%20Post%20Title%20One-3zaa9-zlxng-fas5f-2rpa6-eamlt">berkeleyplanningjournal.com</a> <a href="#cite2" aria-label="Back to text">↩</a></li>
+    <li id="ref3">Clifton, K. J., Livi Smith, A. D., &amp; Rodriguez, D. (2007). The development and testing of an audit for the pedestrian environment. <em>Landscape and Urban Planning, 80</em>(1–2), 95–110. <a href="https://doi.org/10.1016/j.landurbplan.2006.06.008">https://doi.org/10.1016/j.landurbplan.2006.06.008</a> <a href="#cite3" aria-label="Back to text">↩</a></li>
+    <li id="ref4">Hosseini, M., Sevtsuk, A., Miranda, F., Cesar, R. M., &amp; Silva, C. T. (2023). Mapping the walk: A scalable computer vision approach for generating sidewalk network datasets from aerial imagery. <em>Computers, Environment and Urban Systems, 101</em>, 101950. <a href="https://doi.org/10.1016/j.compenvurbsys.2023.101950">https://doi.org/10.1016/j.compenvurbsys.2023.101950</a> <a href="#cite4" aria-label="Back to text">↩</a></li>
+    <li id="ref5">Hosseini, M., Miranda, F., Lin, J., &amp; Silva, C. T. (2022). CitySurfaces: City-scale semantic segmentation of sidewalk materials. <em>Sustainable Cities and Society, 79</em>, 103630. <a href="https://doi.org/10.1016/j.scs.2021.103630">https://doi.org/10.1016/j.scs.2021.103630</a> <a href="#cite5" aria-label="Back to text">↩</a></li>
+    <li id="ref6">Tao, A., Sapra, K., &amp; Catanzaro, B. (2020). Hierarchical multi-scale attention for semantic segmentation (arXiv:2005.10821). arXiv. <a href="https://doi.org/10.48550/arXiv.2005.10821">https://doi.org/10.48550/arXiv.2005.10821</a> <a href="#cite6" aria-label="Back to text">↩</a></li>
+  </ol>
+</div></section>
 </main>
+
+<footer><div class="wrap">
+  <a href="apps.html">Audit apps &amp; data downloads</a>
+  <a href="https://github.com/clodagh-walsh/290_audit">Code on GitHub</a>
+</div></footer>
+
+<script>
+// Neighborhood tabs: swap the iframe source and the "open full screen" link.
+document.querySelectorAll('[data-maps]').forEach(box => {
+  const frame = box.querySelector('iframe');
+  const full = box.querySelector('a.full');
+  const tabs = [...box.querySelectorAll('[role="tab"]')];
+  tabs.forEach(tab => tab.addEventListener('click', () => {
+    tabs.forEach(t => t.setAttribute('aria-selected', t === tab));
+    frame.src = tab.dataset.src;
+    full.href = tab.dataset.src;
+  }));
+});
+</script>
 </body>
 </html>

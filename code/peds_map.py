@@ -36,7 +36,7 @@ def base(name):
     return " ".join(toks)
 
 def osm_streets(area, refresh=False):
-    path = os.path.join(HERE, f"osm_streets_{area.lower()}.json")
+    path = os.path.join(HERE, "..", "data", f"osm_streets_{area.lower()}.json")
     if refresh or not os.path.exists(path):
         s, w, n, e = BBOX[area]
         q = (f'[out:json][timeout:60];way["highway"~"primary|secondary|tertiary|residential|unclassified|living_street"]'

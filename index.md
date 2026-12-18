@@ -77,7 +77,7 @@ The model reached about 61% mIoU on the Mapillary Vistas validation set. This is
 
 We completed the first field audit in Chinatown using paper printouts of PEDS Section B and then entered our responses into a spreadsheet. We found this process time consuming and frustrating (the papers were blowing in the wind, and the data entry process was error prone).
 
-After this, we used Claude to create web apps to ease PEDS data collection for field and virtual audits. These apps populated our spreadsheet in real time, which sped up the process and reduced the opportunities for human error. [You can try the audit apps here.](apps.html)
+After this, we used Claude to create web apps to ease PEDS data collection for field and virtual audits. These apps populated our spreadsheet in real time, which sped up the process and reduced the opportunities for human error. [You can try the audit apps here.](code/apps.html)
 
 For each segment, we had two raters complete both field and virtual audits. Due to our team size, many segments were evaluated by the same rater in the field and virtually. We discuss this more in [Limitations](#limitations). In [Results](#results), we use agreement rates to compare results and make recommendations for method selection.
 
@@ -139,12 +139,12 @@ These interactive maps show rater agreement on each segment, across and within a
   <div class="mapbar">
     <b>Sidewalk ratings by block face</b>
     <div class="tabs" role="tablist" aria-label="Neighborhood">
-      <button role="tab" aria-selected="true" data-src="Chinatown_sidewalk_condition_map.html">Chinatown</button>
-      <button role="tab" aria-selected="false" data-src="Rockridge_sidewalk_condition_map.html">Rockridge</button>
+      <button role="tab" aria-selected="true" data-src="images/Chinatown_sidewalk_condition_map.html">Chinatown</button>
+      <button role="tab" aria-selected="false" data-src="images/Rockridge_sidewalk_condition_map.html">Rockridge</button>
     </div>
-    <a class="full" href="Chinatown_sidewalk_condition_map.html" target="_blank" rel="noopener">Open full screen ↗</a>
+    <a class="full" href="images/Chinatown_sidewalk_condition_map.html" target="_blank" rel="noopener">Open full screen ↗</a>
   </div>
-  <iframe src="Chinatown_sidewalk_condition_map.html" title="Interactive map of sidewalk ratings by block face" loading="lazy" allowfullscreen></iframe>
+  <iframe src="images/Chinatown_sidewalk_condition_map.html" title="Interactive map of sidewalk ratings by block face" loading="lazy" allowfullscreen></iframe>
 </div>
 
 Agreement rate does not always indicate accuracy, as some agreements can happen by chance. Traditionally, field and virtual audits are evaluated with Cohen's kappa, which adjusts for chance. Kappa is useful when fields have a mix of answers, but our audit fields were generally dominated by a single answer (we all agreed when the sidewalks were concrete). Kappa is also usually calculated between two fixed raters. Since we have a team of raters, the disagreements speak more to rater-specific differences than to the validity of the audit method. Kappa ranges are in the [Appendix](#appendix).

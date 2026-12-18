@@ -1,0 +1,9 @@
+title: "Measuring Walkability: Manually and with Machine Learning"
+markdown: kramdown
+kramdown:
+  input: GFM
+  hard_wrap: false
+exclude:
+  - rater_agreement.ipynb.bak
+  - __pycache__
+  - peds_map.py
